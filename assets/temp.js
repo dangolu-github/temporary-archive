@@ -9,6 +9,8 @@
   const pageId = String(new URLSearchParams(window.location.search).get('p') || '').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 120);
   const view = document.body.dataset.view;
   const main = document.getElementById('ta-main');
+  const brand = document.querySelector('.ta-brand');
+  const brandText = brand ? brand.textContent : '';
 
   function jsonp(action, parameters) {
     return new Promise((resolve, reject) => {
@@ -34,7 +36,29 @@
   }
 
   // ---------- class page ----------
+  function shortDate(value) {
+    const d = new Date(value + 'T00:00:00');
+    return isNaN(d) ? String(value || '') : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  // A learner with several classes: one fold per class, newest first and open on the first visit.
+  function renderClasses(data) {
+    document.title = data.name + ' · Class pages';
+    document.body.dataset.layout = 'classes';
+    if (brand) brand.textContent = [data.name, data.course].filter(Boolean).join(' · ');
+    const cards = data.classes.map((c, index) => '<details class="ta-class" data-fold="' + esc(c.id) + '"' + (index === 0 ? ' data-default-open="1"' : '') + '><summary>' +
+      '<span class="ta-class-head"><span class="ta-class-name">' + esc(c.title) + '</span><span class="ta-class-date">' + esc(shortDate(c.date)) + '</span>' +
+      (index === 0 ? '<span class="ta-class-latest">Latest</span>' : '') + (c.topic ? '<span class="ta-class-topic">' + esc(c.topic) + '</span>' : '') + '</span>' +
+      '<span class="ta-class-count">' + c.items.length + (c.items.length === 1 ? ' page' : ' pages') + '</span></summary><div class="ta-class-body">' +
+      c.items.map((it) => '<a class="ta-link" href="page.html?p=' + encodeURIComponent(it.id) + '#' + key + '"><span class="ta-link-tag">' + esc(it.section) + '</span><span class="ta-link-text">' + esc(it.label) + '</span><span class="ta-link-go" aria-hidden="true">→</span></a>').join('') +
+      '</div></details>').join('');
+    main.innerHTML = '<h1>Your class pages</h1>' + cards;
+    folds();
+  }
+
   function renderEntry(data) {
+    if (data.classes && data.classes.length) { renderClasses(data); return; }
+    if (brand) brand.textContent = brandText;
     document.title = data.name + ' · ' + (data.classTitle || 'Trial class');
     const kicker = [data.name, data.course, 'Trial class', longDate(data.classDate)].filter(Boolean).join(' · ');
     const sections = (data.sections || []).map((s) => '<details class="ta-section" data-fold="' + esc(s.id) + '"><summary>' + esc(s.heading) + '</summary>' +
@@ -44,7 +68,8 @@
   }
 
   function folds() {
-    document.querySelectorAll('details[data-fold]').forEach(d=>{const k='ta-fold:'+pageId+':'+d.dataset.fold;try{d.open=localStorage.getItem(k)==='1';}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem(k,d.open?'1':'0');}catch(e){}});});
+    // A fold at its default keeps no stored state, so the next new class opens and the previous one closes by itself.
+    document.querySelectorAll('details[data-fold]').forEach(d=>{const k='ta-fold:'+pageId+':'+d.dataset.fold;const start=d.dataset.defaultOpen==='1';d.open=start;try{const saved=localStorage.getItem(k);if(saved!==null)d.open=saved==='1';}catch(e){}d.addEventListener('toggle',()=>{try{if(d.open===start)localStorage.removeItem(k);else localStorage.setItem(k,d.open?'1':'0');}catch(e){}});});
     window.addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>{d.dataset.wasOpen=String(d.open);d.open=true;}));
     window.addEventListener('afterprint',()=>document.querySelectorAll('details').forEach(d=>{d.open=d.dataset.wasOpen==='true';}));
   }
@@ -210,6 +235,7 @@
   // ---------- start ----------
   if (view === 'entry') {
     if (!key) return;
+    if (brand) brand.textContent = '';
     message('Opening…');
     jsonp('getEntry', { t: key }).then((data) => { if (data && data.ok) renderEntry(data); else message(linkProblem); }).catch(() => message('The page could not be reached. Please check your connection and reload.'));
   } else if (view === 'page') {
