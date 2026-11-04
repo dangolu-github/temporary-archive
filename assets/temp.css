@@ -106,3 +106,62 @@ body[data-layout="classes"] .ta-page h1 { margin: 0 0 18px; font-size: clamp(24p
 summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{border-top:1px solid #d3e0da;margin-top:18px}details.ta-task-section>summary{font-size:1.3rem}.ta-tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.ta-submit{margin:28px 0;padding:20px;border:1px solid #d3e0da;border-radius:12px;background:#f0f7f3}.ta-submit button,.ta-tools button{padding:10px 16px;border:0;border-radius:8px;background:#25685e;color:white;cursor:pointer}.ta-submit button:disabled{opacity:.55}.ta-submit p{overflow-wrap:anywhere}.ta-submit[data-test]::before{content:'Isolated teacher test';display:block;font-weight:bold;color:#8a611c}@media print{.ta-tools,.ta-submit button,.ta-bar{display:none!important}details>summary{display:block}details>*{display:block!important}body,main{max-width:none!important}}
 
 @media print{body[data-homework="true"]::before{display:none!important}body[data-homework="true"]>main{display:block!important}}
+/* responsive-retrofit:core-20261104 */
+/* Window adaptation, screen only: a learner page follows the current window width and height,
+   including resizing an open window and browser zoom.
+   Reference: student-learning-portal-workflow/references/responsive-student-pages.md
+   Nothing here changes content, prompt or option order, question ids, learner answers, storage keys,
+   scoring, release gates, theme colours or the print rules: every rule is inside @media screen and
+   only decides how an existing box is sized. No page-wide transform, zoom or overflow hiding, and
+   nothing changes what is hidden or shown. */
+@media screen {
+  /* A long identifier, file name, URL or code token breaks only when it cannot fit; ordinary
+     words stay whole, in cells as well as in text. */
+  code, kbd, samp, var, a[href]:not([href^="#"]) { overflow-wrap: anywhere; }
+  p, li, dd, dt, td, th, figcaption, blockquote, summary, label { overflow-wrap: break-word; }
+  pre:not([hidden]) { max-width: 100%; overflow-x: auto; }
+
+  /* Figures and embeds stay inside their own container. Annotation ink is drawn at the coordinates
+     it was authored with, so <svg> and <canvas> are deliberately left out of this rule. */
+  img:not([hidden]), picture, video, iframe, embed, object { max-width: 100%; }
+  img:not([hidden]), video { height: auto; }
+
+  /* A table fits its pane: the columns wrap instead of widening the page. A table that is set to
+     span its pane still spans it, so nothing looks different where there was already room. */
+  table { max-width: 100%; }
+
+  /* Fields and buttons stay inside the window and keep a usable size. */
+  input:not([hidden]), select:not([hidden]), textarea:not([hidden]), button:not([hidden]) { max-width: 100%; }
+
+  /* A paper replica or ink overlay is positioned by coordinates inside its own scrolling frame:
+     it must keep its authored width. */
+  #ann-page, #ann-page *, #ann-stage, [id^="html-ink"], [id^="html-ink"] * { max-width: none; }
+}
+
+/* In a narrow window a wide table cannot be made legible by wrapping alone, so the sideways
+   scrolling belongs to the table's own box: neither the pane nor the page widens.
+   :not([hidden]) so that a table the page keeps hidden stays hidden. */
+@media screen and (max-width: 820px) {
+  table:not([hidden]) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+/* responsive-retrofit:archive-20261104 */
+/* Temporary Archive public shell (trial-class learner route: index.html and page.html).
+   Screen only; link keys, content, homework items, checking and submission are unchanged.
+   Measured 2026-11-04: a row of answer choices was set to nowrap with a 22% minimum, so a long
+   option pushed the page sideways in a narrow window or a half-width pane. */
+@media screen {
+  .choices.choices-row li { white-space: normal; min-width: 0; flex: 1 1 22%; }
+  .hw-main { max-width: 900px; }
+  /* The sticky class bar keeps its single line but must not reserve space it does not need. */
+  .ta-bar { flex-wrap: wrap; row-gap: 2px; }
+}
+@media screen and (max-height: 480px) {
+  .ta-bar { padding-top: 4px; padding-bottom: 4px; }
+  .hw-main { padding-top: 14px; }
+}
