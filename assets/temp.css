@@ -1,4 +1,5 @@
-/* Temporary Archive · public learner pages (trial classes). No password, no submission, no printing. */
+/* Temporary Archive · public learner pages (trial classes). No password. Handouts are not printed; homework pages
+   print with answer lines and accept a final hand-in where the teacher enabled it. */
 :root { --ink: #1b2f36; --muted: #5a6e70; --paper: #f3f6f4; --surface: #fff; --line: #d3e0da; --accent: #25685e; --accent-soft: #e5f1ec; --good: #1f6b43; --good-soft: #e3f2e8; --bad: #9a2f2f; --bad-soft: #f8e7e5; --warn: #8a611c; --warn-soft: #faf1dc; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -106,6 +107,62 @@ body[data-layout="classes"] .ta-page h1 { margin: 0 0 18px; font-size: clamp(24p
 summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{border-top:1px solid #d3e0da;margin-top:18px}details.ta-task-section>summary{font-size:1.3rem}.ta-tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.ta-submit{margin:28px 0;padding:20px;border:1px solid #d3e0da;border-radius:12px;background:#f0f7f3}.ta-submit button,.ta-tools button{padding:10px 16px;border:0;border-radius:8px;background:#25685e;color:white;cursor:pointer}.ta-submit button:disabled{opacity:.55}.ta-submit p{overflow-wrap:anywhere}.ta-submit[data-test]::before{content:'Isolated teacher test';display:block;font-weight:bold;color:#8a611c}@media print{.ta-tools,.ta-submit button,.ta-bar{display:none!important}details>summary{display:block}details>*{display:block!important}body,main{max-width:none!important}}
 
 @media print{body[data-homework="true"]::before{display:none!important}body[data-homework="true"]>main{display:block!important}}
+
+/* Homework layout fields (2026-11-19): a reading text shown once per section with line numbers drawn by CSS,
+   writing support under a question, a word count, and ruled answer lines on paper. */
+.ta-intro { margin: 4px 0 18px; }
+.ta-intro-lead { font-weight: 650; margin: 0 0 10px; }
+.ta-numbered { container: ta-text / inline-size; margin: 0 0 8px; padding: 16px 18px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfc; }
+.ta-numbered h4 { margin: 0 0 10px; font-size: 17px; }
+.ta-para { margin: 0 0 12px; font: 17px/1.65 Georgia, "Times New Roman", serif; }
+/* Narrow box (side pane, phone): the text flows and each official line starts with a small number.
+   Wide box and paper: one official line per row, numbers in the margin, as on the insert. */
+.ta-ln { display: inline; }
+.ta-ln::before { content: attr(data-n); display: inline-block; min-width: 1.5em; margin: 0 .3em 0 .15em; text-align: right; vertical-align: 2px; color: #93a39e; font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+@container ta-text (min-width: 760px) {
+  .ta-ln { display: block; position: relative; padding-left: 2.6em; }
+  .ta-ln::before { position: absolute; left: 0; width: 1.8em; margin: 0; font: 12px/2.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; vertical-align: baseline; }
+}
+.ta-support { margin: 12px 0 4px; }
+.ta-support details { margin: 8px 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfc; }
+.ta-support details > summary { padding: 11px 0; font-size: 16px; }
+.ta-support details[open] > summary { border-bottom: 1px solid #e3ece8; margin-bottom: 8px; }
+.ta-support details > :last-child { margin-bottom: 12px; }
+.ta-support table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 15px; }
+.ta-support th, .ta-support td { padding: 7px 9px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ta-support th { background: var(--accent-soft); }
+.ta-support ul { margin: 6px 0 10px; padding-left: 22px; }
+.ta-support li { margin: 4px 0; }
+.ta-support .zh { color: var(--muted); font-size: 14px; }
+.ta-support .ta-demo { margin: 6px 0 10px; font: 17px/1.7 Georgia, "Times New Roman", serif; }
+.ta-expr { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); box-shadow: inset 0 -2px 0 #e0b65a; }
+.ta-count { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.ta-print-answer { display: none; }
+/* Reading text and questions as two independent panes on a wide window; stacked on a narrow one and on paper. */
+@media screen and (min-width: 1040px) {
+  .hw-main:has(.ta-split) { max-width: 1320px; }
+  .ta-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .ta-split-text { position: sticky; top: 52px; max-height: calc(100vh - 64px); margin: 0; overflow: auto; overscroll-behavior: contain; }
+  .ta-split-qs > .task:first-child { margin-top: 0; }
+  /* The page widens for the reading panes; a writing task keeps a readable line length. */
+  .hw-main:has(.ta-split) .ta-task-section:not(:has(.ta-split)) > .task { max-width: 940px; }
+}
+@media print {
+  .ta-text, .ta-count, .ta-submit, .ta-answers:not(.is-released) { display: none !important; }
+  .ta-print-answer { display: block !important; margin: 4px 0 0; }
+  .ta-rule { height: 8mm; border-bottom: 0.25mm solid #8f9b97; break-inside: avoid; }
+  .ta-print-answer.has-text { padding: 1.5mm 3mm; border-left: 0.6mm solid #b9cbc3; font: 11pt/1.6 Georgia, "Times New Roman", serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+  html, body, .hw-main { background: #fff !important; }
+  .hw-main { padding: 0 !important; }
+  .hw-item h3, .instruction { break-after: avoid; }
+  .ta-numbered, .ta-support details { background: #fff !important; }
+  .ta-expr { box-shadow: none; border-bottom: 0.45mm solid #c9952e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ta-numbered { padding: 3mm 3mm 1mm; }
+  .ta-ln { break-inside: avoid; }
+  .ta-para { font: 10pt/1.55 "Times New Roman", Times, serif; margin-bottom: 2.5mm; }
+  .ta-ln { display: block !important; position: relative; padding-left: 2.6em; }
+  .ta-ln::before { position: absolute !important; left: 0; width: 1.9em; margin: 0 !important; font: 7pt/1.55 Arial, sans-serif !important; padding-top: 1.6pt; vertical-align: baseline; }
+}
 /* responsive-retrofit:core-20261104 */
 /* Window adaptation, screen only: a learner page follows the current window width and height,
    including resizing an open window and browser zoom.

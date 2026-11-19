@@ -90,7 +90,10 @@
     if (title) title.textContent = data.label;
     let html = '<header><div class="eyebrow">' + esc(data.course) + ' · Trial homework</div><h1>' + esc(data.title || data.label) + '</h1></header>';
     (data.sections || []).forEach((section, sectionIndex) => {
-      html += '<details class="ta-task-section" data-fold="part-'+sectionIndex+'"><summary>' + esc(section.title || 'Questions') + '</summary>';
+      // A section with an intro (the reading text) shows it in its own pane beside the questions on a wide window.
+      const split = Boolean(section.intro);
+      html += '<details class="ta-task-section" data-fold="part-'+sectionIndex+'"><summary>' + esc(section.title || 'Questions') + '</summary>' +
+        (split ? '<div class="ta-split"><div class="ta-intro ta-split-text">' + section.intro + '</div><div class="ta-split-qs">' : '');
       section.items.forEach((item) => {
         let choices = '';
         if (item.type === 'mc') {
@@ -98,12 +101,16 @@
           const row = Math.max.apply(null, plain.map((c) => c.length)) <= 20 ? ' choices-row' : '';
           choices = '<ol class="choices' + row + '">' + item.choices.map((c) => '<li>' + c + '</li>').join('') + '</ol>';
         }
-        html += '<article class="task hw-item" id="q' + item.n + '" data-n="' + item.n + '" data-type="' + esc(item.type) + '" data-lines="' + (item.lines || 2) + '">' +
-          '<h3>Question ' + item.n + '</h3>' + (item.passage ? '<div class="passage">' + item.passage + '</div>' : '') +
+        // Optional fields (2026-11-19): heading = official number and marks; support = writing help under the
+        // question; maxChars / words = a longer answer with a word count; printLines = ruled lines on paper.
+        html += '<article class="task hw-item" id="q' + item.n + '" data-n="' + item.n + '" data-type="' + esc(item.type) + '" data-lines="' + (item.lines || 2) + '"' +
+          ' data-max="' + (Number(item.maxChars) || 1500) + '" data-print-lines="' + (Number(item.printLines) || item.lines || 2) + '"' + (item.words ? ' data-words="' + esc(item.words) + '"' : '') + '>' +
+          '<h3>' + esc(item.heading || ('Question ' + item.n)) + '</h3>' + (item.passage ? '<div class="passage">' + item.passage + '</div>' : '') +
           (item.instruction ? '<p class="instruction">' + item.instruction + '</p>' : '') + (item.gloss ? '<p class="gloss">' + item.gloss + '</p>' : '') +
+          (item.support ? '<div class="ta-support">' + item.support + '</div>' : '') +
           choices + '<div class="workspace" aria-hidden="true"></div></article>';
       });
-      html += '</details>';
+      html += (split ? '</div></div>' : '') + '</details>';
     });
     html += '<div id="ta-answers" class="ta-answers" hidden></div>';
     main.innerHTML = '<nav class="ta-tools"><button id="ta-open">Open all</button><button id="ta-close">Close all</button><button id="ta-print">Print / Save as PDF</button></nav>'+html;
@@ -111,7 +118,25 @@
     document.getElementById('ta-close').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=false);
     document.getElementById('ta-print').onclick=()=>window.print();
     folds();
+    cleanCopy();
     homework(data.id);
+  }
+
+  // Copying from a numbered text gives plain prose: line numbers are drawn by CSS, markers carry data-nocopy,
+  // and the numbered lines of a paragraph are joined again.
+  function cleanCopy() {
+    document.addEventListener('copy', (event) => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !event.clipboardData) return;
+      const box = document.createElement('div');
+      for (let i = 0; i < selection.rangeCount; i += 1) box.appendChild(selection.getRangeAt(i).cloneContents());
+      if (!box.querySelector('.ta-ln, [data-nocopy]')) return;
+      box.querySelectorAll('[data-nocopy]').forEach((node) => node.remove());
+      box.querySelectorAll('.ta-ln').forEach((node) => node.replaceWith(document.createTextNode(node.textContent.trim() + ' ')));
+      box.querySelectorAll('.ta-para, p, h4, li').forEach((node) => node.append('\n\n'));
+      event.clipboardData.setData('text/plain', box.textContent.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim());
+      event.preventDefault();
+    });
   }
 
   function homework(assignmentId) {
@@ -145,10 +170,27 @@
         const area = document.createElement('textarea');
         area.className = 'ta-text';
         area.rows = Number(item.dataset.lines || 2);
-        area.maxLength = 1500;
-        area.setAttribute('aria-label', 'Question ' + n + ' answer');
-        area.addEventListener('input', () => { state.responses[n] = area.value; save(); });
-        (item.querySelector('.workspace') || item.lastElementChild).insertAdjacentElement('beforebegin', area);
+        area.maxLength = Number(item.dataset.max || 1500);
+        const heading = item.querySelector('h3');
+        area.setAttribute('aria-label', (heading ? heading.textContent : 'Question ' + n) + ' answer');
+        // A printed page shows the answer (or empty ruled lines) in place of the box, which would cut long text off.
+        const copy = document.createElement('div');
+        copy.className = 'ta-print-answer';
+        copy.setAttribute('aria-hidden', 'true');
+        const printLines = Number(item.dataset.printLines || item.dataset.lines || 2);
+        const counter = item.dataset.words ? document.createElement('p') : null;
+        if (counter) { counter.className = 'ta-count'; counter.setAttribute('aria-live', 'polite'); }
+        area.syncCopy = () => {
+          // Typed answer: printed as text. Empty: ruled lines to write on.
+          const typed = Boolean(area.value.trim());
+          copy.classList.toggle('has-text', typed);
+          copy.textContent = typed ? area.value : '';
+          if (!typed) for (let i = 0; i < printLines; i += 1) { const rule = document.createElement('div'); rule.className = 'ta-rule'; copy.appendChild(rule); }
+          if (counter) { const words = (area.value.trim().match(/\S+/g) || []).length; counter.textContent = words + (words === 1 ? ' word' : ' words') + ' · aim for ' + item.dataset.words; }
+        };
+        area.addEventListener('input', () => { state.responses[n] = area.value; save(); area.syncCopy(); });
+        const anchor = item.querySelector('.workspace') || item.lastElementChild;
+        [area, counter, copy].forEach((node) => { if (node) anchor.insertAdjacentElement('beforebegin', node); });
       }
     });
     paint();
@@ -173,6 +215,7 @@
         } else {
           const area = item.querySelector('.ta-text');
           if (area && area.value !== value) area.value = value;
+          if (area && area.syncCopy) area.syncCopy();
         }
       });
     }
