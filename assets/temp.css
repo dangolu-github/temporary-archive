@@ -138,14 +138,36 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
 .ta-expr { padding: 0 2px; border-radius: 3px; background: var(--warn-soft); box-shadow: inset 0 -2px 0 #e0b65a; }
 .ta-count { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .ta-print-answer { display: none; }
-/* Reading text and questions as two independent panes on a wide window; stacked on a narrow one and on paper. */
-@media screen and (min-width: 1040px) {
-  .hw-main:has(.ta-split) { max-width: 1320px; }
-  .ta-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-  .ta-split-text { position: sticky; top: 52px; max-height: calc(100vh - 64px); margin: 0; overflow: auto; overscroll-behavior: contain; }
-  .ta-split-qs > .task:first-child { margin-top: 0; }
-  /* The page widens for the reading panes; a writing task keeps a readable line length. */
-  .hw-main:has(.ta-split) .ta-task-section:not(:has(.ta-split)) > .task { max-width: 940px; }
+/* Reading pages (2026-12-03, every reading page): all reading texts open in the left
+   pane, questions, answers and hand-in in the right pane. The page itself does not scroll; each pane scrolls on its
+   own. From 768 px the panes sit side by side; below that the texts take the top 45% and the questions the rest.
+   Paper: one column in paper order (text 1, its questions, text 2 …), set by --o from the renderer. */
+@media screen {
+  body[data-reading="true"] { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; margin: 0; }
+  body[data-reading="true"] > .ta-bar { flex: none; position: static; }
+  body[data-reading="true"] > .hw-main { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0; display: flex; flex-direction: column; }
+  .ta-read { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .ta-read-texts, .ta-read-qs { min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 26px 28px; }
+  .ta-read-texts { border-right: 1px solid var(--line); background: #fbfdfc; }
+  .ta-read-texts:focus-visible, .ta-read-qs:focus-visible { outline: 3px solid #c9a24a; outline-offset: -3px; }
+  .ta-read-head { position: sticky; top: 0; z-index: 2; margin: 0 -26px 10px; padding: 12px 26px 10px; background: #fbfdfc; border-bottom: 1px solid var(--line); font-size: 17px; line-height: 1.3; }
+  .ta-read-text + .ta-read-text { margin-top: 28px; }
+  .ta-read-texts .ta-intro { margin: 0; }
+  .ta-read-texts .ta-numbered { background: #fff; }
+  .ta-read-qs > header { padding-top: 22px; }
+  .ta-read-qs > .ta-tools { margin-top: 14px; }
+}
+@media screen and (max-width: 767px) {
+  .ta-read { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); }
+  .ta-read-texts { border-right: 0; border-bottom: 2px solid var(--line); }
+  .ta-read-texts, .ta-read-qs { padding: 0 14px 20px; }
+  .ta-read-head { margin: 0 -14px 8px; padding: 9px 14px 8px; font-size: 16px; }
+}
+@media print {
+  .ta-read { display: flex; flex-direction: column; }
+  .ta-read-texts, .ta-read-qs { display: contents; }
+  .ta-read-text, .ta-read-qs > * { order: var(--o, 9999); }
+  .ta-read-head { font-size: 13pt; margin: 4mm 0 2mm; }
 }
 @media print {
   .ta-text, .ta-count, .ta-submit, .ta-answers:not(.is-released) { display: none !important; }
@@ -213,7 +235,9 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
    Measured 2026-11-04: a row of answer choices was set to nowrap with a 22% minimum, so a long
    option pushed the page sideways in a narrow window or a half-width pane. */
 @media screen {
-  .choices.choices-row li { white-space: normal; min-width: 0; flex: 1 1 22%; }
+  /* 2026-12-03: a 22% basis split words inside a narrow question pane ("unple|asant"); a 10em basis wraps
+     whole options onto the next row instead (four across on a wide page, two in a half pane). */
+  .choices.choices-row li { white-space: normal; min-width: 0; flex: 1 1 10em; }
   .hw-main { max-width: 900px; }
   /* The sticky class bar keeps its single line but must not reserve space it does not need. */
   .ta-bar { flex-wrap: wrap; row-gap: 2px; }

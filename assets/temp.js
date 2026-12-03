@@ -88,12 +88,24 @@
     if (back) back.href = './#' + key;
     const title = document.querySelector('.ta-bar-title');
     if (title) title.textContent = data.label;
-    let html = '<header><div class="eyebrow">' + esc(data.course) + ' · Trial homework</div><h1>' + esc(data.title || data.label) + '</h1></header>';
-    (data.sections || []).forEach((section, sectionIndex) => {
-      // A section with an intro (the reading text) shows it in its own pane beside the questions on a wide window.
-      const split = Boolean(section.intro);
-      html += '<details class="ta-task-section" data-fold="part-'+sectionIndex+'"><summary>' + esc(section.title || 'Questions') + '</summary>' +
-        (split ? '<div class="ta-split"><div class="ta-intro ta-split-text">' + section.intro + '</div><div class="ta-split-qs">' : '');
+    const sections = data.sections || [];
+    // Reading pages (2026-10-29, 2026-12-03): every reading text sits open in the left
+    // pane, the questions, answers and hand-in in the right pane; each pane scrolls on its own. A section's intro
+    // is its reading text; a lead line in it (how to read) stays with that section's questions. --o keeps the
+    // paper order (text 1, its questions, text 2 …) when the panes collapse into one column for printing.
+    const reading = sections.some((section) => section.intro);
+    let html = '<header style="--o:-2"><div class="eyebrow">' + esc(data.course) + ' · Trial homework</div><h1>' + esc(data.title || data.label) + '</h1></header>';
+    let texts = '';
+    sections.forEach((section, sectionIndex) => {
+      let lead = '';
+      if (section.intro) {
+        const box = document.createElement('div');
+        box.innerHTML = section.intro;
+        box.querySelectorAll('.ta-intro-lead').forEach((p) => { lead += p.outerHTML; p.remove(); });
+        texts += '<section class="ta-read-text" style="--o:' + (2 * sectionIndex) + '"><h2 class="ta-read-head">' + esc(section.title || 'Text') + '</h2>' +
+          '<div class="ta-intro">' + box.innerHTML + '</div></section>';
+      }
+      html += '<details class="ta-task-section" data-fold="part-' + sectionIndex + '" style="--o:' + (2 * sectionIndex + 1) + '"><summary>' + esc(section.title || 'Questions') + '</summary>' + lead;
       section.items.forEach((item) => {
         let choices = '';
         if (item.type === 'mc') {
@@ -110,12 +122,21 @@
           (item.support ? '<div class="ta-support">' + item.support + '</div>' : '') +
           choices + '<div class="workspace" aria-hidden="true"></div></article>';
       });
-      html += (split ? '</div></div>' : '') + '</details>';
+      html += '</details>';
     });
     html += '<div id="ta-answers" class="ta-answers" hidden></div>';
-    main.innerHTML = '<nav class="ta-tools"><button id="ta-open">Open all</button><button id="ta-close">Close all</button><button id="ta-print">Print / Save as PDF</button></nav>'+html;
-    document.getElementById('ta-open').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=true);
-    document.getElementById('ta-close').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=false);
+    const tools = '<nav class="ta-tools" style="--o:-1"><button id="ta-open">Open all</button><button id="ta-close">Close all</button><button id="ta-print">Print / Save as PDF</button></nav>';
+    if (reading) {
+      document.body.dataset.reading = 'true';
+      main.innerHTML = '<div class="ta-read"><div class="ta-read-texts" tabindex="0" role="region" aria-label="Reading texts">' + texts + '</div>' +
+        '<div class="ta-read-qs" tabindex="0" role="region" aria-label="Questions">' + tools + html + '</div></div>';
+    } else {
+      main.innerHTML = tools + html;
+    }
+    // Open all / Close all touch the question folds only: a reading text never folds.
+    const questionFolds = () => Array.from(document.querySelectorAll('details')).filter((d) => !d.closest('.ta-read-texts'));
+    document.getElementById('ta-open').onclick=()=>questionFolds().forEach(d=>d.open=true);
+    document.getElementById('ta-close').onclick=()=>questionFolds().forEach(d=>d.open=false);
     document.getElementById('ta-print').onclick=()=>window.print();
     folds();
     cleanCopy();
@@ -195,7 +216,8 @@
     });
     paint();
     fetchCorrection();
-    window.TrialSubmission({main,items,state,save,paint,key,assignmentId,endpoint:config.endpoint,read:()=>jsonp('getSubmissionState',{t:key,assignment:assignmentId}),refreshCorrection:fetchCorrection});
+    // The hand-in bar belongs with the questions (right pane on a reading page).
+    window.TrialSubmission({main:document.querySelector('.ta-read-qs')||main,items,state,save,paint,key,assignmentId,endpoint:config.endpoint,read:()=>jsonp('getSubmissionState',{t:key,assignment:assignmentId}),refreshCorrection:fetchCorrection});
 
     function choose(n, letter) {
       if (state.released || state.submitted) return;
