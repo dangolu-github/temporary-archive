@@ -140,7 +140,41 @@
     document.getElementById('ta-print').onclick=()=>window.print();
     folds();
     cleanCopy();
+    fitLines();
     homework(data.id);
+  }
+
+  // A numbered text keeps one printed line per row, as in the booklet: when the widest line is wider than its box,
+  // the text size goes down (17px → 13px at least); below that a line wraps under itself (temp.css). Re-fitted only
+  // when a box changes width, so the size change itself never loops.
+  function fitLines() {
+    const fit = (box) => {
+      const width = box.clientWidth;
+      if (!width || box.dataset.fitWidth === String(width)) return;
+      box.dataset.fitWidth = String(width);
+      box.style.removeProperty('--ta-fs');
+      box.classList.add('ta-measure');
+      let need = 1;
+      box.querySelectorAll('.ta-ln').forEach((line) => {
+        const pad = parseFloat(getComputedStyle(line).paddingLeft) || 0;
+        const room = line.clientWidth - pad;
+        if (room > 0) need = Math.max(need, (line.scrollWidth - pad) / room);
+      });
+      box.classList.remove('ta-measure');
+      // Shrink only when that makes every line fit; long exam lines that cannot fit at 13px keep a readable 16px
+      // and wrap under themselves instead.
+      const size = Math.floor(17 / need * 10) / 10;
+      if (need > 1) box.style.setProperty('--ta-fs', (size >= 13 ? size : 16) + 'px');
+    };
+    const boxes = Array.from(document.querySelectorAll('.ta-numbered'));
+    if (!boxes.length) return;
+    boxes.forEach(fit);
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver((entries) => entries.forEach((entry) => fit(entry.target)));
+      boxes.forEach((box) => observer.observe(box));
+    } else {
+      window.addEventListener('resize', () => boxes.forEach(fit));
+    }
   }
 
   // Copying from a numbered text gives plain prose: line numbers are drawn by CSS, markers carry data-nocopy,

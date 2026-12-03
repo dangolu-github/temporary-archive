@@ -112,17 +112,18 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
    writing support under a question, a word count, and ruled answer lines on paper. */
 .ta-intro { margin: 4px 0 18px; }
 .ta-intro-lead { font-weight: 650; margin: 0 0 10px; }
-.ta-numbered { container: ta-text / inline-size; margin: 0 0 8px; padding: 16px 18px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfc; }
+.ta-numbered { margin: 0 0 8px; padding: 16px 18px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfc; }
 .ta-numbered h4 { margin: 0 0 10px; font-size: 17px; }
-.ta-para { margin: 0 0 12px; font: 17px/1.65 Georgia, "Times New Roman", serif; }
-/* Narrow box (side pane, phone): the text flows and each official line starts with a small number.
-   Wide box and paper: one official line per row, numbers in the margin, as on the insert. */
-.ta-ln { display: inline; }
-.ta-ln::before { content: attr(data-n); display: inline-block; min-width: 1.5em; margin: 0 .3em 0 .15em; text-align: right; vertical-align: 2px; color: #93a39e; font: 600 11px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
-@container ta-text (min-width: 760px) {
-  .ta-ln { display: block; position: relative; padding-left: 2.6em; }
-  .ta-ln::before { position: absolute; left: 0; width: 1.8em; margin: 0; font: 12px/2.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; vertical-align: baseline; }
-}
+/* Numbered passages look like the test booklet at every width: one printed line per row, every line numbered in an
+   italic column on the left, a paragraph shown by its indented first line. temp.js (fitLines) lowers the size to
+   13px at most when that makes the lines fit the pane; lines too long for that (exam papers with ~95-character
+   lines) stay at 16px and wrap under themselves, never under the number.
+   Numbers come from data-n via ::before, so they are never copied. */
+.ta-para { margin: 0; font: var(--ta-fs, 17px)/1.65 Georgia, "Times New Roman", serif; }
+.ta-ln { display: block; position: relative; padding-left: 3.2em; text-indent: -.6em; }
+.ta-para > .ta-ln:first-child { text-indent: .9em; }
+.ta-ln::before { content: attr(data-n); position: absolute; left: 0; top: 0; width: 2em; text-indent: 0; text-align: right; color: #6f7f7a; font-style: italic; font-size: .8em; line-height: 2.0625; user-select: none; -webkit-user-select: none; }
+.ta-measure .ta-ln { white-space: nowrap; }
 .ta-support { margin: 12px 0 4px; }
 .ta-support details { margin: 8px 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfc; }
 .ta-support details > summary { padding: 11px 0; font-size: 16px; }
@@ -157,6 +158,12 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
   .ta-read-qs > header { padding-top: 22px; }
   .ta-read-qs > .ta-tools { margin-top: 14px; }
 }
+/* Tablet and phone: less frame around a numbered text, so its printed lines still fit one per row. */
+@media screen and (max-width: 1099px) {
+  .ta-read-texts { padding-left: 12px; padding-right: 12px; }
+  .ta-read-head { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+  .ta-read-texts .ta-numbered { padding: 12px 8px 10px 4px; }
+}
 @media screen and (max-width: 767px) {
   .ta-read { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); }
   .ta-read-texts { border-right: 0; border-bottom: 2px solid var(--line); }
@@ -181,9 +188,8 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
   .ta-expr { box-shadow: none; border-bottom: 0.45mm solid #c9952e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .ta-numbered { padding: 3mm 3mm 1mm; }
   .ta-ln { break-inside: avoid; }
-  .ta-para { font: 10pt/1.55 "Times New Roman", Times, serif; margin-bottom: 2.5mm; }
-  .ta-ln { display: block !important; position: relative; padding-left: 2.6em; }
-  .ta-ln::before { position: absolute !important; left: 0; width: 1.9em; margin: 0 !important; font: 7pt/1.55 Arial, sans-serif !important; padding-top: 1.6pt; vertical-align: baseline; }
+  .ta-para { font: 10pt/1.55 "Times New Roman", Times, serif; margin: 0; }
+  .ta-ln::before { line-height: 1.9375; }
 }
 /* responsive-retrofit:core-20261104 */
 /* Window adaptation, screen only: a learner page follows the current window width and height,
