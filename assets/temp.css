@@ -170,6 +170,14 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
   .ta-read-texts, .ta-read-qs { padding: 0 14px 20px; }
   .ta-read-head { margin: 0 -14px 8px; padding: 9px 14px 8px; font-size: 16px; }
 }
+/* Phones: a narrower number column and frame, so a printed line still fits one row at 13 px or more
+   (360 px and up for Lower-length lines); each number stays beside the line it names. */
+@media screen and (max-width: 600px) {
+  .ta-read-texts { padding-left: 6px; padding-right: 6px; }
+  .ta-read-head { margin-left: -6px; margin-right: -6px; padding-left: 6px; padding-right: 6px; }
+  .ta-read-texts .ta-numbered { padding: 12px 6px 10px 2px; }
+  .ta-ln { padding-left: 2.7em; }
+}
 @media print {
   .ta-read { display: flex; flex-direction: column; }
   .ta-read-texts, .ta-read-qs { display: contents; }
