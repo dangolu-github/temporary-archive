@@ -154,7 +154,7 @@
       if (!box.querySelector('.ta-ln, [data-nocopy]')) return;
       box.querySelectorAll('[data-nocopy]').forEach((node) => node.remove());
       box.querySelectorAll('.ta-ln').forEach((node) => node.replaceWith(document.createTextNode(node.textContent.trim() + ' ')));
-      box.querySelectorAll('.ta-para, p, h4, li').forEach((node) => node.append('\n\n'));
+      box.querySelectorAll('.ta-para, p, h2, h3, h4, li').forEach((node) => node.append('\n\n'));
       event.clipboardData.setData('text/plain', box.textContent.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim());
       event.preventDefault();
     });
