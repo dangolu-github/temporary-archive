@@ -1,6 +1,7 @@
-/* Submission origin (teacher-only evidence). At submit time, records the approximate city of the
-   learner's network, a device label, an opaque per-browser device ID and the device time zone, so
-   the teacher can judge whether a hand-in came from the learner's usual device and place.
+/* Submission origin (teacher-only evidence). At submit time, records the public IP address and the
+   approximate city of the learner's network (as the lookup service sees it), a device label, an opaque
+   per-browser device ID and the device time zone, so the teacher can judge whether a hand-in came from
+   the learner's usual device and place. The IP is kept since 2026-12-03; before that only the city was kept.
    Nothing here is shown on learner pages, and a failed lookup never blocks or delays a submission
    by more than LOOKUP_MS. Usage: payload.submissionOrigin = await PortalSubmissionOrigin.collect(); */
 (function (global) {
@@ -10,15 +11,23 @@
   var REUSE_MS = 5 * 60 * 1000;
   var PROVIDERS = [
     { name: 'geojs', url: 'https://get.geojs.io/v1/ip/geo.json',
-      map: function (j) { return { city: j.city, region: j.region, country: j.country_code, countryName: j.country }; } },
-    { name: 'ipwho.is', url: 'https://ipwho.is/?fields=success,city,region,country,country_code',
-      map: function (j) { return j.success === false ? null : { city: j.city, region: j.region, country: j.country_code, countryName: j.country }; } },
+      map: function (j) { return { ip: j.ip, city: j.city, region: j.region, country: j.country_code, countryName: j.country }; } },
+    { name: 'ipwho.is', url: 'https://ipwho.is/?fields=success,ip,city,region,country,country_code',
+      map: function (j) { return j.success === false ? null : { ip: j.ip, city: j.city, region: j.region, country: j.country_code, countryName: j.country }; } },
     { name: 'ipinfo', url: 'https://ipinfo.io/json',
-      map: function (j) { return { city: j.city, region: j.region, country: j.country, countryName: '' }; } }
+      map: function (j) { return { ip: j.ip, city: j.city, region: j.region, country: j.country, countryName: '' }; } }
   ];
   var cached = null, cachedAt = 0;
 
   function clip(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n); }
+
+  // An IPv4 or IPv6 address as the lookup service reported it; anything else becomes ''.
+  function cleanIp(v) {
+    var s = clip(v, 45);
+    var v4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s);
+    var v6 = /^[0-9a-fA-F:.]{2,45}$/.test(s) && s.indexOf(':') >= 0;
+    return v4 || v6 ? s : '';
+  }
 
   function deviceId() {
     try {
@@ -91,6 +100,7 @@
     try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
     return {
       v: 1,
+      ip: cleanIp(geo && geo.ip),
       city: clip(geo && geo.city, 80),
       region: clip(geo && geo.region, 80),
       country: clip(geo && geo.country, 8).toUpperCase(),
@@ -113,5 +123,5 @@
     return cached;
   }
 
-  global.PortalSubmissionOrigin = { collect: collect, warm: collect, _deviceLabel: deviceLabel };
+  global.PortalSubmissionOrigin = { collect: collect, warm: collect, _deviceLabel: deviceLabel, _cleanIp: cleanIp };
 })(typeof window !== 'undefined' ? window : this);

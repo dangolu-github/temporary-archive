@@ -222,3 +222,11 @@ summary{cursor:pointer;font-weight:700;padding:14px 0}details.ta-task-section{bo
   .ta-bar { padding-top: 4px; padding-bottom: 4px; }
   .hw-main { padding-top: 14px; }
 }
+/* 2026-12-03: two-step hand-in. "Submit homework" opens this box; only "Confirm submit" sends. */
+.ta-submit [hidden] { display: none !important; }
+.ta-confirm { margin: 0 0 8px; padding: 12px 14px; border: 1px solid #c9a24a; border-radius: 10px; background: #fff8e6; }
+.ta-confirm p { margin: 0 0 10px; font-weight: 600; }
+.ta-confirm button { margin: 0 8px 6px 0; }
+.ta-submit .ta-confirm-no { background: #fff; color: #25685e; box-shadow: inset 0 0 0 1px #25685e; }
+.ta-submit button:focus-visible { outline: 3px solid #c9a24a; outline-offset: 2px; }
+@media print { .ta-confirm { display: none !important; } }
